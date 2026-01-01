@@ -25,17 +25,6 @@ object Util {
         }
     }
 
-    fun canAttendToday(): Boolean {
-        val now = DateTimes.now()
-        require(!(now.dayOfWeek == DayOfWeek.SATURDAY || now.dayOfWeek == DayOfWeek.SUNDAY)) {
-            "[ERROR] ${formatDateTime(now.toLocalDate())}은 등교일이 아닙니다."
-        }
-        require(now.dayOfMonth != 25) {
-            "[ERROR] ${formatDateTime(now.toLocalDate())}은 등교일이 아닙니다."
-        }
-        return true
-    }
-
     fun readFile(fileName: String): String {
         val inputStream = Thread.currentThread().contextClassLoader.getResourceAsStream(fileName)
         requireNotNull(inputStream) { ErrorMessage.UNABLE_TO_READ_FILE.errorMessage }

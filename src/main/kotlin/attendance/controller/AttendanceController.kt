@@ -9,7 +9,6 @@ import attendance.validator.Validator.validateNotBlank
 import attendance.view.InputView
 import attendance.view.OutputView
 import camp.nextstep.edu.missionutils.DateTimes
-import java.time.DayOfWeek
 
 class AttendanceController {
 
