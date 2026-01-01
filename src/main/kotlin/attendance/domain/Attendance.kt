@@ -8,8 +8,7 @@ import java.time.LocalTime
 class Attendance private constructor(
     val nickname: String,
     val date: LocalDate,
-    private var _time: LocalTime,
-    val dayOfWeek: String,
+    private var _time: LocalTime
 ) {
     val time: LocalTime get() = _time
 
@@ -24,8 +23,7 @@ class Attendance private constructor(
             return Attendance(
                 nickname,
                 date,
-                LocalTime.parse(time),
-                translateDayOfWeek(date.dayOfWeek)
+                LocalTime.parse(time)
             )
         }
     }

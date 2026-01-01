@@ -3,6 +3,7 @@ package attendance.domain
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlin.math.abs
 
 enum class AttendanceState(val value: String) {
     ATTENDANCE("출석"),
@@ -10,7 +11,8 @@ enum class AttendanceState(val value: String) {
     ABSENT("결석"),
     WARNING("경고"),
     INTERVIEW("면담"),
-    EXPELLED("제적");
+    EXPELLED("제적"),
+    NONE("없음");
 
     companion object {
         private val mondayStartTime = LocalTime.parse("13:00")
@@ -28,6 +30,14 @@ enum class AttendanceState(val value: String) {
                 }
             }
             return ATTENDANCE
+        }
+
+        fun fromCrewAttendanceState(counts: Map<AttendanceState, Int>): AttendanceState {
+            if (counts[ABSENT] == null) return NONE
+            if (counts[ABSENT]!! >= 5) return EXPELLED
+            if (counts[ABSENT]!! >= 3) return INTERVIEW
+            if (counts[ABSENT]!! >= 2) return WARNING
+            return NONE
         }
     }
 }

@@ -53,7 +53,7 @@ object OutputView {
         println("${formatDateTime(existDate)} $existTime ($existState) -> $newTime ($newState) 수정 완료!")
     }
 
-    fun pintCrewAttendances(nickname: String, attendances: List<Attendance>, counts: Map<AttendanceState, Int>) {
+    fun pintCrewAttendances(nickname: String, attendances: List<Attendance>, counts: Map<AttendanceState, Int>, state: AttendanceState) {
         println()
         println("이번 달 ${nickname}의 출석 기록입니다.")
         println()
@@ -70,5 +70,9 @@ object OutputView {
         ).joinToString("\n") { (state, sentence) ->
             sentence.format(counts[state] ?: 0)
         })
+        if (state != AttendanceState.NONE) {
+            println()
+            println("$state 대상자입니다.")
+        }
     }
 }

@@ -45,32 +45,11 @@ object Validator {
         require(minute in 0..60) { ErrorMessage.INVALID_INPUT.errorMessage }
         val time = LocalTime.parse(timeInput)
         validateCanAttend(date)
-        when (date.dayOfWeek) {
-            DayOfWeek.MONDAY -> {
-                val start = LocalTime.parse("13:00")
-                val end = LocalTime.parse("18:00")
-                require(isRunTime(start, end, time)) {
-                    "[ERROR] 캠퍼스 운영 시간에만 출석이 가능합니다."
-                }
-            }
-            else -> {
-                val start = LocalTime.parse("10:00")
-                val end = LocalTime.parse("18:00")
-                require(isRunTime(start, end, time)) {
-                    "[ERROR] 캠퍼스 운영 시간에만 출석이 가능합니다."
-                }
-            }
+        val start = LocalTime.parse("08:00")
+        val end = LocalTime.parse("23:00")
+        require(!(time.isBefore(start) || time.isAfter(end))) {
+            "[ERROR] 캠퍼스 운영 시간에만 출석이 가능합니다."
         }
-    }
-
-    fun isRunTime(start: LocalTime, end: LocalTime, attendanceTime: LocalTime): Boolean {
-        val startHour = start.hour
-        val endHour = end.hour
-        val attendanceHour = attendanceTime.hour
-        val attendanceMinute = attendanceTime.minute
-        if (attendanceHour in startHour..<endHour) return true
-        if (attendanceHour == endHour && attendanceMinute == 0) return true
-        return false
     }
 
     fun validateDayOfMonth(input: String) {

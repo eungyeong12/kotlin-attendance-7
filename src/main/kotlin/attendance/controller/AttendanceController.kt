@@ -24,17 +24,17 @@ class AttendanceController {
         start(attendances)
     }
 
-    private fun start(attendances: MutableList<Attendance>) =
-        executeWithRetry(
-            { println("오늘은 ${formatDateTime(DateTimes.now().toLocalDate())}입니다. 기능을 선택해 주세요.") },
-        ) {
+    private fun start(attendances: MutableList<Attendance>) {
+        while (true) {
+            println("오늘은 ${formatDateTime(DateTimes.now().toLocalDate())}입니다. 기능을 선택해 주세요.")
             val input = getInput()
             when (input) {
                 "1" -> checkAttendance(attendances)
                 "2" -> modifyAttendance(attendances)
-                "3" -> checkCrewAttendacne(attendances)
+                "3" -> checkCrewAttendance(attendances)
             }
         }
+    }
 
     private fun getAttendances(): MutableList<Attendance> {
         val attendances = mutableListOf<Attendance>()
@@ -77,14 +77,30 @@ class AttendanceController {
         )
     }
 
-    private fun checkCrewAttendacne(attendances: MutableList<Attendance>) {
+    private fun checkCrewAttendance(attendances: MutableList<Attendance>) {
         val nickname = getNickname(attendances)
         val crewAttendances = attendances.filter { it.nickname == nickname }
             .sortedBy { it.date }
-        val counts = crewAttendances.map {
+        val counts = getCrewAttendanceState(crewAttendances)
+        val state = AttendanceState.fromCrewAttendanceState(translateAttendanceCounts(counts))
+        OutputView.pintCrewAttendances(nickname, crewAttendances, counts, state)
+    }
+
+    private fun getCrewAttendanceState(attendances: List<Attendance>): Map<AttendanceState, Int> {
+        return attendances.map {
             AttendanceState.fromDateAndTime(it.date, it.time)
         }.groupingBy { it }.eachCount()
-        OutputView.pintCrewAttendances(nickname, crewAttendances, counts)
+    }
+
+    private fun translateAttendanceCounts(counts: Map<AttendanceState, Int>): Map<AttendanceState, Int> {
+        val mutableCounts = counts.toMutableMap()
+        var late = counts[AttendanceState.LATE] ?: 0
+        var absent = counts[AttendanceState.ABSENT] ?: 0
+        absent += late / 3
+        late -= late / 3
+        mutableCounts[AttendanceState.LATE] = late
+        mutableCounts[AttendanceState.ABSENT] = absent
+        return mutableCounts.toMap()
     }
 
     private fun getInput(): String {
@@ -108,26 +124,32 @@ class AttendanceController {
         return LocalTime.parse(input)
     }
 
-    private fun getModifyCrewNickname(attendances: MutableList<Attendance>): String {
-        OutputView.printModifyCrewNicknamePrompt()
-        val input = readInput()
-        validateNickname(input, attendances)
-        return input
-    }
+    private fun getModifyCrewNickname(attendances: MutableList<Attendance>) =
+        executeWithRetry(
+            { OutputView.printModifyCrewNicknamePrompt() },
+        ) {
+            val input = readInput()
+            validateNickname(input, attendances)
+            input
+        }
 
-    private fun getDayOfMonth(): Int {
-        OutputView.printDayOfMonthPrompt()
-        val input = readInput()
-        validateDayOfMonth(input)
-        return parseToNumber(input)
-    }
+    private fun getDayOfMonth() =
+        executeWithRetry(
+            { OutputView.printDayOfMonthPrompt() },
+        ) {
+            val input = readInput()
+            validateDayOfMonth(input)
+            parseToNumber(input)
+        }
 
-    private fun getModifyTime(): LocalTime {
-        OutputView.printModifyTimePrompt()
-        val input = readInput()
-        validateAttendanceTime(DateTimes.now().toLocalDate(), input)
-        return LocalTime.parse(input)
-    }
+    private fun getModifyTime() =
+        executeWithRetry(
+            { OutputView.printModifyTimePrompt() },
+        ) {
+            val input = readInput()
+            validateAttendanceTime(DateTimes.now().toLocalDate(), input)
+            LocalTime.parse(input)
+        }
 
     private fun <T> executeWithRetry(prompt: () -> Unit, block: () -> T): T {
         while (true) {
