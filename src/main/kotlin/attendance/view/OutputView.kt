@@ -3,10 +3,12 @@ package attendance.view
 import attendance.domain.Attendance
 import attendance.domain.AttendanceState
 import attendance.util.Util.formatDateTime
+import java.text.DecimalFormat
 import java.time.LocalDate
 import java.time.LocalTime
 
 object OutputView {
+    private val decimalFormat = DecimalFormat("#,###")
 
     fun printErrorMessage(errorMessage: String) {
         println()
@@ -51,7 +53,7 @@ object OutputView {
         println("${formatDateTime(existDate)} $existTime ($existState) -> $newTime ($newState) 수정 완료!")
     }
 
-    fun pintCrewAttendances(nickname: String, attendances: List<Attendance>) {
+    fun pintCrewAttendances(nickname: String, attendances: List<Attendance>, counts: Map<AttendanceState, Int>) {
         println()
         println("이번 달 ${nickname}의 출석 기록입니다.")
         println()
@@ -60,5 +62,13 @@ object OutputView {
                 "${formatDateTime(it.date)} ${it.time} (${AttendanceState.fromDateAndTime(it.date, it.time).value})"
             }
         )
+        println()
+        println(listOf(
+            AttendanceState.ATTENDANCE to "출석: %s회",
+            AttendanceState.LATE to "지각: %s회",
+            AttendanceState.ABSENT to "결석: %s회"
+        ).joinToString("\n") { (state, sentence) ->
+            sentence.format(counts[state] ?: 0)
+        })
     }
 }

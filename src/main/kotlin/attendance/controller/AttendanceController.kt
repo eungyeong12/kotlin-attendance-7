@@ -15,21 +15,26 @@ import attendance.validator.Validator.validateNotBlank
 import attendance.view.InputView
 import attendance.view.OutputView
 import camp.nextstep.edu.missionutils.DateTimes
-import java.time.LocalDate
 import java.time.LocalTime
 
 class AttendanceController {
 
     fun run() {
         val attendances = getAttendances()
-        println("오늘은 ${formatDateTime(DateTimes.now().toLocalDate())}입니다. 기능을 선택해 주세요.")
-        val input = getInput()
-        when (input) {
-            "1" -> checkAttendance(attendances)
-            "2" -> modifyAttendance(attendances)
-            "3" -> checkCrewAttendacne(attendances)
-        }
+        start(attendances)
     }
+
+    private fun start(attendances: MutableList<Attendance>) =
+        executeWithRetry(
+            { println("오늘은 ${formatDateTime(DateTimes.now().toLocalDate())}입니다. 기능을 선택해 주세요.") },
+        ) {
+            val input = getInput()
+            when (input) {
+                "1" -> checkAttendance(attendances)
+                "2" -> modifyAttendance(attendances)
+                "3" -> checkCrewAttendacne(attendances)
+            }
+        }
 
     private fun getAttendances(): MutableList<Attendance> {
         val attendances = mutableListOf<Attendance>()
@@ -76,17 +81,18 @@ class AttendanceController {
         val nickname = getNickname(attendances)
         val crewAttendances = attendances.filter { it.nickname == nickname }
             .sortedBy { it.date }
-        OutputView.pintCrewAttendances(nickname, crewAttendances)
+        val counts = crewAttendances.map {
+            AttendanceState.fromDateAndTime(it.date, it.time)
+        }.groupingBy { it }.eachCount()
+        OutputView.pintCrewAttendances(nickname, crewAttendances, counts)
     }
 
-    private fun getInput(): String =
-        executeWithRetry(
-            { OutputView.printMenu() },
-        ) {
-            val input = readInput()
-            validateInput(input)
-            input
-        }
+    private fun getInput(): String {
+        OutputView.printMenu()
+        val input = readInput()
+        validateInput(input)
+        return input
+    }
 
     private fun getNickname(attendances: MutableList<Attendance>): String {
         OutputView.printNicknamePrompt()
