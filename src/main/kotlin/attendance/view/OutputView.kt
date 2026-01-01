@@ -28,8 +28,24 @@ object OutputView {
         println("등교 시간을 입력해 주세요.")
     }
 
-    fun printAttendanceTime(date: LocalDate, time: LocalTime) {
+    fun printAttendanceTime(date: LocalDate, time: LocalTime, state: String = "출석") {
         println()
-        println("${formatDateTime(date)} $time (출석)")
+        println("${formatDateTime(date)} $time ($state)")
+    }
+
+    fun printModifyCrewNicknamePrompt() {
+        println("출석을 수정하려는 크루의 닉네임을 입력해 주세요.")
+    }
+
+    fun printDayOfMonthPrompt() {
+        println("수정하려는 날짜(일)를 입력해 주세요.")
+    }
+
+    fun printModifyTimePrompt() {
+        println("언제로 변경하겠습니까?")
+    }
+
+    fun printModifyAttendanceTime(existDate: LocalDate, existTime: LocalTime, existState: String = "지각", newTime: LocalTime, newState: String = "출석") {
+        println("${formatDateTime(existDate)} $existTime ($existState) -> $newTime ($newState) 수정 완료!")
     }
 }

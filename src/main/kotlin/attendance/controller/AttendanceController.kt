@@ -1,18 +1,19 @@
 package attendance.controller
 
 import attendance.domain.Attendance
+import attendance.parser.Parser.parseToNumber
 import attendance.parser.Parser.splitByDelimiter
 import attendance.util.Util.formatDateTime
 import attendance.util.Util.readFile
 import attendance.validator.Validator.validateAttendanceTime
 import attendance.validator.Validator.validateCanAttend
+import attendance.validator.Validator.validateDayOfMonth
 import attendance.validator.Validator.validateInput
 import attendance.validator.Validator.validateNickname
 import attendance.validator.Validator.validateNotBlank
 import attendance.view.InputView
 import attendance.view.OutputView
 import camp.nextstep.edu.missionutils.DateTimes
-import java.time.LocalDate
 import java.time.LocalTime
 
 class AttendanceController {
@@ -23,6 +24,7 @@ class AttendanceController {
         val input = getInput()
         when (input) {
             "1" -> checkAttendance(attendances)
+            "2" -> modifyAttendance(attendances)
         }
     }
 
@@ -42,16 +44,24 @@ class AttendanceController {
     private fun checkAttendance(attendances: MutableList<Attendance>) {
         val now = DateTimes.now().toLocalDate()
         validateCanAttend(now)
-        val nickname = getNickname()
-        validateNickname(nickname, attendances)
+        val nickname = getNickname(attendances)
         val time = getAttendanceTime()
-        validateAttendanceTime(now, time)
         val exist = attendances.firstOrNull { it.date.toString() == now.toString() }
         requireNotNull(exist) { "[ERROR] 이미 출석을 확인하였습니다. 필요한 경우 수정 기능을 이용해주세요." }
         attendances.add(Attendance.from(nickname, "$now $time"))
-        OutputView.printAttendanceTime(now, LocalTime.parse(time))
+        OutputView.printAttendanceTime(now, time)
     }
 
+    private fun modifyAttendance(attendances: MutableList<Attendance>) {
+        val nickname = getModifyCrewNickname(attendances)
+        val dayOfMonth = getDayOfMonth()
+        val attendance = attendances.firstOrNull { it.nickname == nickname && it.date.dayOfMonth == dayOfMonth }
+        requireNotNull(attendance) { "[ERROR] 출석 기록이 존재하지 않아 수정할 수 없습니다." }
+        val time = getModifyTime()
+        val existTime = attendance.time
+        attendance.changeTime(time)
+        OutputView.printModifyAttendanceTime(existDate = attendance.date, existTime = existTime, newTime = time)
+    }
 
     private fun getInput(): String =
         executeWithRetry(
@@ -62,21 +72,40 @@ class AttendanceController {
             input
         }
 
-    private fun getNickname(): String =
-        executeWithRetry(
-            { OutputView.printNicknamePrompt() },
-        ) {
-            val input = readInput()
-            input
-        }
+    private fun getNickname(attendances: MutableList<Attendance>): String {
+        OutputView.printNicknamePrompt()
+        val input = readInput()
+        validateNickname(input, attendances)
+        return input
+    }
 
-    private fun getAttendanceTime(): String =
-        executeWithRetry(
-            { OutputView.printAttendanceTimePrompt() },
-        ) {
-            val input = readInput()
-            input
-        }
+    private fun getAttendanceTime(): LocalTime {
+        OutputView.printAttendanceTimePrompt()
+        val input = readInput()
+        validateAttendanceTime(DateTimes.now().toLocalDate(), input)
+        return LocalTime.parse(input)
+    }
+
+    private fun getModifyCrewNickname(attendances: MutableList<Attendance>): String {
+        OutputView.printModifyCrewNicknamePrompt()
+        val input = readInput()
+        validateNickname(input, attendances)
+        return input
+    }
+
+    private fun getDayOfMonth(): Int {
+        OutputView.printDayOfMonthPrompt()
+        val input = readInput()
+        validateDayOfMonth(input)
+        return parseToNumber(input)
+    }
+
+    private fun getModifyTime(): LocalTime {
+        OutputView.printModifyTimePrompt()
+        val input = readInput()
+        validateAttendanceTime(DateTimes.now().toLocalDate(), input)
+        return LocalTime.parse(input)
+    }
 
     private fun <T> executeWithRetry(prompt: () -> Unit, block: () -> T): T {
         while (true) {

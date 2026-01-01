@@ -8,9 +8,14 @@ import java.time.LocalTime
 class Attendance private constructor(
     val nickname: String,
     val date: LocalDate,
-    val time: LocalTime,
+    private var _time: LocalTime,
     val dayOfWeek: String,
 ) {
+    val time: LocalTime get() = _time
+
+    fun changeTime(newTime: LocalTime) {
+        _time = newTime
+    }
 
     companion object {
         fun from(nickname: String, dateTime: String): Attendance {
