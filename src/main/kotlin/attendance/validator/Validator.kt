@@ -1,5 +1,6 @@
 package attendance.validator
 
+import attendance.domain.Attendance
 import attendance.exception.ErrorMessage
 import attendance.parser.Parser.parseToNumber
 import attendance.parser.Parser.splitByDelimiter
@@ -18,6 +19,11 @@ object Validator {
         require(input == "1" || input == "2" || input == "3" || input == "4" || input == "Q") {
             ErrorMessage.WRONG_INPUT.errorMessage
         }
+    }
+
+    fun validateNickname(nickname: String, attendances: List<Attendance>) {
+        val isRegistered = attendances.any { it.nickname == nickname }
+        require(isRegistered) { "[ERROR] 등록되지 않은 닉네임입니다." }
     }
 
     fun validateCanAttend(date: LocalDate): Boolean {

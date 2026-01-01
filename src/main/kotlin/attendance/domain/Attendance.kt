@@ -13,8 +13,8 @@ class Attendance private constructor(
 ) {
 
     companion object {
-        fun from(nickname: String, datetime: String): Attendance {
-            val (day, time) = splitByDelimiter(datetime, ' ')
+        fun from(nickname: String, dateTime: String): Attendance {
+            val (day, time) = splitByDelimiter(dateTime, ' ')
             val date = LocalDate.parse(day)
             return Attendance(
                 nickname,
