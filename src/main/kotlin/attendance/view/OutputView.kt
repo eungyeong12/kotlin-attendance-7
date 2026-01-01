@@ -1,5 +1,7 @@
 package attendance.view
 
+import attendance.domain.Attendance
+import attendance.domain.AttendanceState
 import attendance.util.Util.formatDateTime
 import java.time.LocalDate
 import java.time.LocalTime
@@ -47,5 +49,16 @@ object OutputView {
 
     fun printModifyAttendanceTime(existDate: LocalDate, existTime: LocalTime, existState: String = "지각", newTime: LocalTime, newState: String = "출석") {
         println("${formatDateTime(existDate)} $existTime ($existState) -> $newTime ($newState) 수정 완료!")
+    }
+
+    fun pintCrewAttendances(nickname: String, attendances: List<Attendance>) {
+        println()
+        println("이번 달 ${nickname}의 출석 기록입니다.")
+        println()
+        println(
+            attendances.joinToString("\n") {
+                "${formatDateTime(it.date)} ${it.time} (${AttendanceState.fromDateAndTime(it.date, it.time).value})"
+            }
+        )
     }
 }

@@ -15,6 +15,7 @@ import attendance.validator.Validator.validateNotBlank
 import attendance.view.InputView
 import attendance.view.OutputView
 import camp.nextstep.edu.missionutils.DateTimes
+import java.time.LocalDate
 import java.time.LocalTime
 
 class AttendanceController {
@@ -26,6 +27,7 @@ class AttendanceController {
         when (input) {
             "1" -> checkAttendance(attendances)
             "2" -> modifyAttendance(attendances)
+            "3" -> checkCrewAttendacne(attendances)
         }
     }
 
@@ -68,6 +70,13 @@ class AttendanceController {
             time,
             AttendanceState.fromDateAndTime(attendance.date, time).value
         )
+    }
+
+    private fun checkCrewAttendacne(attendances: MutableList<Attendance>) {
+        val nickname = getNickname(attendances)
+        val crewAttendances = attendances.filter { it.nickname == nickname }
+            .sortedBy { it.date }
+        OutputView.pintCrewAttendances(nickname, crewAttendances)
     }
 
     private fun getInput(): String =
