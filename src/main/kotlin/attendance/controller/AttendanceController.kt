@@ -1,6 +1,7 @@
 package attendance.controller
 
 import attendance.domain.Attendance
+import attendance.domain.AttendanceState
 import attendance.parser.Parser.parseToNumber
 import attendance.parser.Parser.splitByDelimiter
 import attendance.util.Util.formatDateTime
@@ -49,7 +50,7 @@ class AttendanceController {
         val exist = attendances.firstOrNull { it.date.toString() == now.toString() }
         requireNotNull(exist) { "[ERROR] 이미 출석을 확인하였습니다. 필요한 경우 수정 기능을 이용해주세요." }
         attendances.add(Attendance.from(nickname, "$now $time"))
-        OutputView.printAttendanceTime(now, time)
+        OutputView.printAttendanceTime(now, time, AttendanceState.fromDateAndTime(now, time).value)
     }
 
     private fun modifyAttendance(attendances: MutableList<Attendance>) {
@@ -60,7 +61,13 @@ class AttendanceController {
         val time = getModifyTime()
         val existTime = attendance.time
         attendance.changeTime(time)
-        OutputView.printModifyAttendanceTime(existDate = attendance.date, existTime = existTime, newTime = time)
+        OutputView.printModifyAttendanceTime(
+            attendance.date,
+            existTime,
+            AttendanceState.fromDateAndTime(attendance.date, existTime).value,
+            time,
+            AttendanceState.fromDateAndTime(attendance.date, time).value
+        )
     }
 
     private fun getInput(): String =
