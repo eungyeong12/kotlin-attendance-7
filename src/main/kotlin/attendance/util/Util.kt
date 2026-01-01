@@ -1,6 +1,7 @@
 package attendance.util
 
 import attendance.exception.ErrorMessage
+import camp.nextstep.edu.missionutils.DateTimes
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.io.BufferedReader
@@ -22,6 +23,17 @@ object Util {
             DayOfWeek.SATURDAY -> "토요일"
             DayOfWeek.SUNDAY -> "일요일"
         }
+    }
+
+    fun canAttendToday(): Boolean {
+        val now = DateTimes.now()
+        require(!(now.dayOfWeek == DayOfWeek.SATURDAY || now.dayOfWeek == DayOfWeek.SUNDAY)) {
+            "[ERROR] ${formatDateTime(now.toLocalDate())}은 등교일이 아닙니다."
+        }
+        require(now.dayOfMonth != 25) {
+            "[ERROR] ${formatDateTime(now.toLocalDate())}은 등교일이 아닙니다."
+        }
+        return true
     }
 
     fun readFile(fileName: String): String {

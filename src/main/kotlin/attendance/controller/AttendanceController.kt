@@ -9,11 +9,18 @@ import attendance.validator.Validator.validateNotBlank
 import attendance.view.InputView
 import attendance.view.OutputView
 import camp.nextstep.edu.missionutils.DateTimes
+import java.time.DayOfWeek
 
 class AttendanceController {
 
     fun run() {
-        val attendances = readFile("attendances.csv")
+        val attendances = getAttendances()
+        println("오늘은 ${formatDateTime(DateTimes.now().toLocalDate())}입니다. 기능을 선택해 주세요.")
+        val input = getInput()
+    }
+
+    private fun getAttendances(): List<Attendance> {
+        return readFile("attendances.csv")
             .split("\n")
             .filterIndexed { index, _ -> index != 0 }
             .filter { it.isNotBlank() }
@@ -21,15 +28,9 @@ class AttendanceController {
                 val (nickname, datetime) = splitByDelimiter(it, ',')
                 Attendance.from(nickname, datetime)
             }
-        start(attendances)
     }
 
-    fun start(attendances: List<Attendance>) {
-        println("오늘은 ${formatDateTime(DateTimes.now().toLocalDate())}입니다. 기능을 선택해 주세요.")
-        val input = getInput()
-    }
-
-    fun getInput(): String =
+    private fun getInput(): String =
         executeWithRetry(
             { OutputView.printMenu() },
         ) {
