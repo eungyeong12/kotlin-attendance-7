@@ -5,6 +5,7 @@ import attendance.exception.ErrorMessage
 import attendance.parser.Parser.parseToNumber
 import attendance.parser.Parser.splitByDelimiter
 import attendance.util.Util.formatDateTime
+import camp.nextstep.edu.missionutils.DateTimes
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -60,5 +61,12 @@ object Validator {
                 }
             }
         }
+    }
+
+    fun validateDayOfMonth(input: String) {
+        val dayOfMonth = parseToNumber(input)
+        require(dayOfMonth in 1..31) { "[ERROR] 날짜는 1~31 사이여야 합니다." }
+        val now = DateTimes.now().toLocalDate()
+        require(now.dayOfMonth >= dayOfMonth) { "[ERROR] 아직 수정할 수 없습니다." }
     }
 }
