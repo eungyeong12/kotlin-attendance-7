@@ -30,6 +30,12 @@ class AttendanceController {
             }
     }
 
+    private fun isRegistered(nickname: String, attendances: List<Attendance>): Boolean {
+        val isRegistered = attendances.any { it.nickname == nickname }
+        require(isRegistered) { "[ERROR] 등록되지 않은 닉네임입니다." }
+        return true
+    }
+
     private fun getInput(): String =
         executeWithRetry(
             { OutputView.printMenu() },
