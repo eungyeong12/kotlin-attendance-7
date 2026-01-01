@@ -1,16 +1,30 @@
 package attendance.controller
 
-import attendance.parser.Parser.parseToNumber
+import attendance.domain.Attendance
+import attendance.parser.Parser.splitByDelimiter
+import attendance.util.Util.formatDateTime
+import attendance.util.Util.readFile
+import attendance.validator.Validator.validateInput
 import attendance.validator.Validator.validateNotBlank
 import attendance.view.InputView
 import attendance.view.OutputView
 import camp.nextstep.edu.missionutils.DateTimes
-import attendance.util.Util.formatDateTime
-import attendance.validator.Validator.validateInput
 
 class AttendanceController {
 
     fun run() {
+        val attendances = readFile("attendances.csv")
+            .split("\n")
+            .filterIndexed { index, _ -> index != 0 }
+            .filter { it.isNotBlank() }
+            .map {
+                val (nickname, datetime) = splitByDelimiter(it, ',')
+                Attendance.from(nickname, datetime)
+            }
+        start(attendances)
+    }
+
+    fun start(attendances: List<Attendance>) {
         println("오늘은 ${formatDateTime(DateTimes.now().toLocalDate())}입니다. 기능을 선택해 주세요.")
         val input = getInput()
     }
