@@ -12,6 +12,7 @@ import camp.nextstep.edu.missionutils.DateTimes
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlin.math.abs
 
 class AttendanceController {
 
@@ -37,6 +38,7 @@ class AttendanceController {
                 when (function) {
                     "1" -> checkAttendance(attendances)
                     "2" -> updateAttendance(attendances)
+                    "3" -> checkCrewAttendance(attendances)
                 }
             }
         }
@@ -74,6 +76,47 @@ class AttendanceController {
         attendances.add(index, newAttendance)
         println()
         println("${formatAttendance(existAttendance.second)} -> $time (${newAttendance.second.attendanceState.state}) 수정 완료!")
+    }
+
+    private fun checkCrewAttendance(attendances: MutableList<Pair<String, Attendance>>) {
+        println("닉네임을 입력해 주세요.")
+        val nickname = getNicknameInput(attendances)
+        val crewAttendances = attendances.filter { it.first == nickname }.map { it.second }
+        val attendanceCount = crewAttendances.count { it.attendanceState == AttendanceState.ATTENDANCE }
+        val tardinessCount = crewAttendances.count { it.attendanceState == AttendanceState.TARDINESS }
+        val absentCount = crewAttendances.count { it.attendanceState == AttendanceState.ABSENCE }
+        val riskOfExpulsion = getRiskOfExpulsion(tardinessCount, absentCount)
+        println()
+        println("이번 달 ${nickname}의 출석 기록입니다.")
+        println()
+        println()
+        println(crewAttendances.joinToString("\n") {
+            formatAttendance(it)
+        })
+        println()
+        println("출석: ${attendanceCount}회")
+        println("지각: ${tardinessCount}회")
+        println("결석: ${absentCount}회")
+        if (riskOfExpulsion.isNotEmpty()) {
+            println()
+            println("$riskOfExpulsion 대상자입니다.")
+        }
+    }
+
+    private fun getRiskOfExpulsion(tardinessCount: Int, absentCount: Int): String {
+        val (_, absent) = getTardinessAndAbsentCount(tardinessCount, absentCount)
+        return when {
+            absent > 5 -> "제적"
+            absent >= 3 -> "면담"
+            absent >= 2 -> "경고"
+            else -> ""
+        }
+    }
+
+    private fun getTardinessAndAbsentCount(tardinessCount: Int, absentCount: Int): Pair<Int, Int> {
+        val absent = absentCount + tardinessCount / 3
+        val tardiness = tardinessCount % 3
+        return tardiness to absent
     }
 
     private fun getDayOfMonth(): Int {
@@ -119,7 +162,11 @@ class AttendanceController {
     }
 
     private fun formatAttendance(attendance: Attendance): String {
-        return "${formatDate(attendance.date)} ${attendance.time} (${attendance.attendanceState.state})"
+        val time = when {
+            LocalTime.of(23, 59).compareTo(attendance.time) == 0 -> "--:--"
+            else -> attendance.time
+        }
+        return "${formatDate(attendance.date)} $time (${attendance.attendanceState.state})"
     }
 
     private fun isHoliday(date: LocalDate): Boolean {
@@ -147,6 +194,7 @@ class AttendanceController {
     }
 
     private fun getAttendances(): MutableList<Pair<String, Attendance>> {
+        val now = DateTimes.now().toLocalDate()
         val attendancesContent = readFile("attendances.csv")
             .split("\n").filterIndexed { index, _ -> index != 0 }
             .filter { it.isNotBlank() }
@@ -159,13 +207,13 @@ class AttendanceController {
             }
         val nicknames = attendancesContent.map { it.first }.distinct()
         val attendances = mutableListOf<Pair<String, Attendance>>()
-        for(dayOfMonth in 1..31) {
+        for(dayOfMonth in 1 until now.dayOfMonth) {
             val localDate = LocalDate.of(2024, 12, dayOfMonth)
             if (isHoliday(localDate)) continue
             nicknames.forEach { nickname ->
                 val attendance = attendancesContent.firstOrNull { it.first == nickname && it.second.date.compareTo(localDate) == 0 }
                 if (attendance == null) {
-                    attendances.add(nickname to Attendance(localDate, LocalTime.of(0, 0), AttendanceState.ABSENCE))
+                    attendances.add(nickname to Attendance(localDate, LocalTime.of(23, 59), AttendanceState.ABSENCE))
                 }
                 if (attendance != null) {
                     attendances.add(nickname to Attendance(localDate, attendance.second.time, attendance.second.attendanceState))
