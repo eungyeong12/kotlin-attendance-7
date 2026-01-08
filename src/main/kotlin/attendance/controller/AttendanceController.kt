@@ -39,6 +39,7 @@ class AttendanceController {
                     "1" -> checkAttendance(attendances)
                     "2" -> updateAttendance(attendances)
                     "3" -> checkCrewAttendance(attendances)
+                    "4" -> checkRiskOfExpulsion(attendances)
                 }
             }
         }
@@ -101,6 +102,35 @@ class AttendanceController {
             println()
             println("$riskOfExpulsion 대상자입니다.")
         }
+    }
+
+    private fun checkRiskOfExpulsion(attendances: MutableList<Pair<String, Attendance>>) {
+        val riskOfExpulsionCrews = mutableListOf<Pair<String, Pair<Int, Int>>>()
+        getNicknames(attendances).forEach { nickname ->
+            val crewAttendances = attendances.filter { it.first == nickname }.map { it.second }
+            val tardinessCount = crewAttendances.count { it.attendanceState == AttendanceState.TARDINESS }
+            val absentCount = crewAttendances.count { it.attendanceState == AttendanceState.ABSENCE }
+            val riskOfExpulsion = getRiskOfExpulsion(tardinessCount, absentCount)
+            if (riskOfExpulsion.isNotEmpty()) {
+                riskOfExpulsionCrews.add(nickname to (tardinessCount to absentCount))
+            }
+        }
+        val sortedRiskOfExpulsionCrews = riskOfExpulsionCrews.sortedByDescending {
+            val (_, absentCount) = getTardinessAndAbsentCount(it.second.first, it.second.second)
+            absentCount
+        }.sortedByDescending {
+            val (tardinessCount, _) = getTardinessAndAbsentCount(it.second.first, it.second.second)
+            tardinessCount
+        }.sortedBy {
+            it.first
+        }
+        println()
+        println("제적 위험자 조회 결과")
+        println(sortedRiskOfExpulsionCrews.joinToString("\n") {
+            val nickname = it.first
+            val (tardinessCount, absentCount) = it.second
+            "- ${nickname}: 결석 ${absentCount}회, 지각 ${tardinessCount}회 (${getRiskOfExpulsion(tardinessCount, absentCount)})"
+        })
     }
 
     private fun getRiskOfExpulsion(tardinessCount: Int, absentCount: Int): String {
