@@ -21,8 +21,8 @@ class AttendanceController {
         start(attendances)
     }
 
-    private fun start(attendances: MutableList<Pair<String, Attendance>>) =
-        executeWithRetry({
+    private fun start(attendances: MutableList<Pair<String, Attendance>>) {
+        while (true) {
             val now = DateTimes.now().toLocalDate()
             println("""
                 오늘은 ${formatDate(now)}입니다. 기능을 선택해 주세요.
@@ -31,18 +31,17 @@ class AttendanceController {
                 3. 크루별 출석 기록 확인
                 4. 제적 위험자 확인
                 Q. 종료
-            """.trimIndent()) },
-        ) {
-            while (true) {
-                val function = choiceFunction()
-                when (function) {
-                    "1" -> checkAttendance(attendances)
-                    "2" -> updateAttendance(attendances)
-                    "3" -> checkCrewAttendance(attendances)
-                    "4" -> checkRiskOfExpulsion(attendances)
-                }
+            """.trimIndent())
+            val function = choiceFunction()
+            when (function) {
+                "1" -> checkAttendance(attendances)
+                "2" -> updateAttendance(attendances)
+                "3" -> checkCrewAttendance(attendances)
+                "4" -> checkRiskOfExpulsion(attendances)
+                "Q" -> return
             }
         }
+    }
 
     private fun checkAttendance(attendances: MutableList<Pair<String, Attendance>>) {
         val now = DateTimes.now().toLocalDate()
@@ -89,7 +88,6 @@ class AttendanceController {
         val riskOfExpulsion = getRiskOfExpulsion(tardinessCount, absentCount)
         println()
         println("이번 달 ${nickname}의 출석 기록입니다.")
-        println()
         println()
         println(crewAttendances.joinToString("\n") {
             formatAttendance(it)
@@ -180,6 +178,8 @@ class AttendanceController {
         }
         val hour = parseToNumber(tokens[0])
         val minute = parseToNumber(tokens[1])
+        require(hour in 0..23) { "[ERROR] 잘못된 형식을 입력하였습니다." }
+        require(minute in 0..59) { "[ERROR] 잘못된 형식을 입력하였습니다." }
         val time = LocalTime.of(hour, minute)
         require(!(time.isBefore(LocalTime.of(8, 0)) || time.isAfter(LocalTime.of(23, 0)))) {
             "[ERROR] 캠퍼스 운영 시간에만 출석이 가능합니다."
@@ -188,7 +188,7 @@ class AttendanceController {
     }
 
     private fun formatDate(date: LocalDate): String {
-        return "${date.month.value}월 ${date.dayOfMonth}일 ${translateDayOfWeek(date.dayOfWeek)}"
+        return "${date.month.value}월 ${"%02d".format(date.dayOfMonth)}일 ${translateDayOfWeek(date.dayOfWeek)}"
     }
 
     private fun formatAttendance(attendance: Attendance): String {
