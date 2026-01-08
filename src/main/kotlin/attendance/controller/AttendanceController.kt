@@ -12,7 +12,6 @@ import camp.nextstep.edu.missionutils.DateTimes
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
-import kotlin.math.min
 
 class AttendanceController {
 
@@ -37,6 +36,7 @@ class AttendanceController {
                 val function = choiceFunction()
                 when (function) {
                     "1" -> checkAttendance(attendances)
+                    "2" -> updateAttendance(attendances)
                 }
             }
         }
@@ -52,9 +52,43 @@ class AttendanceController {
         require(existAttendance == null) {
             "[ERROR] 이미 출석을 확인하였습니다. 필요한 경우 수정 기능을 이용해 주세요."
         }
-        attendances.add(nickname to Attendance(now, time, AttendanceState.from(now, time)))
+        val attendance = nickname to Attendance(now, time, AttendanceState.from(now, time))
+        attendances.add(attendance)
+        attendances.sortBy { it.second.date }
         println()
         println(formatAttendance(attendances.last().second))
+    }
+
+    private fun updateAttendance(attendances: MutableList<Pair<String, Attendance>>) {
+        println("출석을 수정하려는 크루의 닉네임을 입력해 주세요.")
+        val nickname = getNicknameInput(attendances)
+        println("수정하려는 날짜(일)를 입력해 주세요.")
+        val dayOfMonth = getDayOfMonth()
+        val date = LocalDate.of(2024, 12, dayOfMonth)
+        val time = getTimeInput()
+        val existAttendance = attendances.firstOrNull { it.first == nickname && it.second.date.compareTo(date) == 0 }
+        requireNotNull(existAttendance) { "[ERROR] 출석 기록이 존재하지 않아 수정할 수 없습니다." }
+        val index = attendances.indexOf(existAttendance)
+        attendances.remove(existAttendance)
+        val newAttendance = nickname to Attendance(date, time, AttendanceState.from(date, time))
+        attendances.add(index, newAttendance)
+        println()
+        println("${formatAttendance(existAttendance.second)} -> $time (${newAttendance.second.attendanceState.state}) 수정 완료!")
+    }
+
+    private fun getDayOfMonth(): Int {
+        val input = readNotBlankInput()
+        val number = parseToNumber(input)
+        require(number in 1..31) {
+            "[ERROR] 잘못된 형식을 입력하였습니다."
+        }
+        val date = LocalDate.of(2024, 12, number)
+        val now = DateTimes.now().toLocalDate()
+        require(!isHoliday(date)) { "[ERROR] ${formatDate(date)}은 등교일이 아닙니다." }
+        require(date.dayOfMonth <= now.dayOfMonth) {
+            "[ERROR] 아직 수정할 수 없습니다."
+        }
+        return number
     }
 
     private fun getNicknameInput(attendances: MutableList<Pair<String, Attendance>>): String {
