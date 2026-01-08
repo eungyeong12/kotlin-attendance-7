@@ -2,6 +2,7 @@ package attendance.controller
 
 import attendance.domain.Attendance
 import attendance.domain.AttendanceState
+import attendance.parser.Parser.parseToNumber
 import attendance.parser.Parser.splitByDelimiter
 import attendance.util.FileReader.readFile
 import attendance.validator.Validator.validateNotBlank
@@ -11,6 +12,7 @@ import camp.nextstep.edu.missionutils.DateTimes
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlin.math.min
 
 class AttendanceController {
 
@@ -19,11 +21,11 @@ class AttendanceController {
         start(attendances)
     }
 
-    private fun start(attendance: MutableList<Pair<String, Attendance>>) =
+    private fun start(attendances: MutableList<Pair<String, Attendance>>) =
         executeWithRetry({
             val now = DateTimes.now().toLocalDate()
             println("""
-                오늘은 ${now.month.value}월 ${now.dayOfMonth}일 ${translateDayOfWeek(now.dayOfWeek)}입니다. 기능을 선택해 주세요.
+                오늘은 ${formatDate(now)}입니다. 기능을 선택해 주세요.
                 1. 출석 확인
                 2. 출석 수정
                 3. 크루별 출석 기록 확인
@@ -33,8 +35,64 @@ class AttendanceController {
         ) {
             while (true) {
                 val function = choiceFunction()
+                when (function) {
+                    "1" -> checkAttendance(attendances)
+                }
             }
         }
+
+    private fun checkAttendance(attendances: MutableList<Pair<String, Attendance>>) {
+        val now = DateTimes.now().toLocalDate()
+        require(!isHoliday(now)) { "[ERROR] ${formatDate(now)}은 등교일이 아닙니다." }
+        println("닉네임을 입력해 주세요.")
+        val nickname = getNicknameInput(attendances)
+        println("등교 시간을 입력해 주세요.")
+        val time = getTimeInput()
+        val existAttendance = attendances.firstOrNull { it.first == nickname && it.second.date.compareTo(now) == 0 }
+        require(existAttendance == null) {
+            "[ERROR] 이미 출석을 확인하였습니다. 필요한 경우 수정 기능을 이용해 주세요."
+        }
+        attendances.add(nickname to Attendance(now, time, AttendanceState.from(now, time)))
+        println()
+        println(formatAttendance(attendances.last().second))
+    }
+
+    private fun getNicknameInput(attendances: MutableList<Pair<String, Attendance>>): String {
+        val input = readNotBlankInput()
+        require(input in getNicknames(attendances)) {
+            "[ERROR] 등록되지 않은 닉네임입니다."
+        }
+        return input
+    }
+
+    private fun getTimeInput(): LocalTime {
+        val input = readNotBlankInput()
+        val tokens = splitByDelimiter(input, ':')
+        require(tokens.size == 2) {
+            "[ERROR] 잘못된 형식을 입력하였습니다."
+        }
+        val hour = parseToNumber(tokens[0])
+        val minute = parseToNumber(tokens[1])
+        val time = LocalTime.of(hour, minute)
+        require(!(time.isBefore(LocalTime.of(8, 0)) || time.isAfter(LocalTime.of(23, 0)))) {
+            "[ERROR] 캠퍼스 운영 시간에만 출석이 가능합니다."
+        }
+        return time
+    }
+
+    private fun formatDate(date: LocalDate): String {
+        return "${date.month.value}월 ${date.dayOfMonth}일 ${translateDayOfWeek(date.dayOfWeek)}"
+    }
+
+    private fun formatAttendance(attendance: Attendance): String {
+        return "${formatDate(attendance.date)} ${attendance.time} (${attendance.attendanceState.state})"
+    }
+
+    private fun isHoliday(date: LocalDate): Boolean {
+        if (date.dayOfWeek in listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)) return true
+        if (date.dayOfMonth == 25) return true
+        return false
+    }
 
     private fun choiceFunction(): String {
         val input = readNotBlankInput()
@@ -68,9 +126,8 @@ class AttendanceController {
         val nicknames = attendancesContent.map { it.first }.distinct()
         val attendances = mutableListOf<Pair<String, Attendance>>()
         for(dayOfMonth in 1..31) {
-            if (dayOfMonth == 25) continue
             val localDate = LocalDate.of(2024, 12, dayOfMonth)
-            if (localDate.dayOfWeek in listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)) continue
+            if (isHoliday(localDate)) continue
             nicknames.forEach { nickname ->
                 val attendance = attendancesContent.firstOrNull { it.first == nickname && it.second.date.compareTo(localDate) == 0 }
                 if (attendance == null) {
@@ -82,6 +139,10 @@ class AttendanceController {
             }
         }
         return attendances
+    }
+
+    private fun getNicknames(attendances: List<Pair<String, Attendance>>): List<String> {
+        return attendances.map { it.first }.distinct()
     }
 
     private fun <T> executeWithRetry(prompt: () -> Unit, block: () -> T): T {

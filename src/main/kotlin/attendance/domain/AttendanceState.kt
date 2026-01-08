@@ -4,8 +4,8 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 
-enum class AttendanceState {
-    ATTENDANCE, TARDINESS, ABSENCE;
+enum class AttendanceState(val state: String) {
+    ATTENDANCE("출석"), TARDINESS("지각"), ABSENCE("결석");
 
     companion object {
         private val MONDAY_START_TIME = LocalTime.of(13, 0)
